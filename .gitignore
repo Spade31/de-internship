@@ -1,1 +1,6 @@
 .env
+# Ignore raw data files
+src/data/
+data/
+*.parquet
+*.csv
