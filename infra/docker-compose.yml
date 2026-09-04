@@ -1,16 +1,68 @@
 services:
+
   postgres:
     image: postgres:16-alpine
     container_name: de_postgres
     restart: always
-    environment:
-      POSTGRES_USER: de_user
-      POSTGRES_PASSWORD: de_password
-      POSTGRES_DB: de_warehouse
+
+    env_file:
+      - .env
+
     ports:
       - "5433:5432"
+
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+    networks:
+      - de_network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+
+  taxi-loader:
+    build:
+      context: ..
+      dockerfile: docker-learning/Dockerfile
+
+    container_name: taxi_loader
+
+    env_file:
+      - .env
+
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - de_network
+
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+
+networks:
+  de_network:
+    name: de_network
+
 
 volumes:
   pgdata:
